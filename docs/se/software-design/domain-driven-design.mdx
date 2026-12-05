@@ -127,11 +127,11 @@ An entity is identified by its identity, not simply by its attributes.
 
 For example, an **Order**:
 
-```java
+```ts
 class Order {
-    private OrderId id;
-    private OrderStatus status;
-    private List<OrderItem> items;
+  private id: OrderId;
+  private status: OrderStatus;
+  private items: OrderItem[];
 }
 ```
 
@@ -145,10 +145,10 @@ Value Objects should generally be immutable.
 
 Example:
 
-```java
+```ts
 class Money {
-    private BigDecimal amount;
-    private Currency currency;
+  private amount: number;
+  private currency: Currency;
 }
 ```
 
@@ -196,27 +196,27 @@ classDiagram
 
 Instead of allowing external code to modify individual OrderItems directly, you expose business operations through Order.
 
-```java
+```ts
 class Order {
-    private OrderId id;
-    private OrderStatus status;
-    private List<OrderItem> items;
+  private id: OrderId;
+  private status: OrderStatus;
+  private items: OrderItem[];
 
-    public void addItem(Product product, int quantity) {
-        if (quantity <= 0) {
-            throw new IllegalArgumentException();
-        }
-
-        items.add(new OrderItem(product, quantity));
+  addItem(product: Product, quantity: number): void {
+    if (quantity <= 0) {
+      throw new Error();
     }
 
-    public void confirm() {
-        if (items.isEmpty()) {
-            throw new IllegalStateException("Order is empty");
-        }
+    this.items.push(new OrderItem(product, quantity));
+  }
 
-        this.status = OrderStatus.CONFIRMED;
+  confirm(): void {
+    if (this.items.length === 0) {
+      throw new Error("Order is empty");
     }
+
+    this.status = OrderStatus.CONFIRMED;
+  }
 }
 ```
 
@@ -243,32 +243,29 @@ A Repository should generally work with domain objects and have meaningful colle
 
 For example:
 
-```java
-public interface OrderRepository {
-    Optional<Order> findById(OrderId id);
+```ts
+export interface OrderRepository {
+  findById(id: OrderId): Promise<Order | undefined>;
 
-    void save(Order order);
+  save(order: Order): Promise<void>;
 }
 ```
 
 An implementation might look like:
 
-```java
-@Repository
-public class JpaOrderRepository implements OrderRepository {
+```ts
+@Injectable()
+export class TypeOrmOrderRepository implements OrderRepository {
+  constructor(private readonly repository: OrderEntityRepository) {}
 
-    private final SpringDataOrderRepository repository;
+  async findById(id: OrderId): Promise<Order | undefined> {
+    const entity = await this.repository.findOneBy({ id: id.value });
+    return entity ? OrderMapper.toDomain(entity) : undefined;
+  }
 
-    @Override
-    public Optional<Order> findById(OrderId id) {
-        return repository.findById(id.value())
-            .map(OrderMapper::toDomain);
-    }
-
-    @Override
-    public void save(Order order) {
-        repository.save(OrderMapper.toEntity(order));
-    }
+  async save(order: Order): Promise<void> {
+    await this.repository.save(OrderMapper.toEntity(order));
+  }
 }
 ```
 
@@ -291,18 +288,14 @@ A Domain Service contains business logic that doesn't naturally belong to a part
 
 For example, imagine a pricing calculation involving several domain concepts.
 
-```java
-public class PricingService {
-
-    public Money calculateFinalPrice(
-        Order order,
-        Customer customer
-    ) {
-        // Business pricing rules
-        // Customer discount
-        // Order discount
-        // Final price calculation
-    }
+```ts
+export class PricingService {
+  calculateFinalPrice(order: Order, customer: Customer): Money {
+    // Business pricing rules
+    // Customer discount
+    // Order discount
+    // Final price calculation
+  }
 }
 ```
 
@@ -322,25 +315,18 @@ It doesn't contain complex business rules.
 
 Example:
 
-```java
-@Service
-public class PlaceOrderUseCase {
+```ts
+@Injectable()
+export class PlaceOrderUseCase {
+  constructor(private readonly orderRepository: OrderRepository) {}
 
-    private final OrderRepository orderRepository;
+  async execute(command: PlaceOrderCommand): Promise<void> {
+    const order = Order.create(command.customerId);
 
-    public void execute(PlaceOrderCommand command) {
+    order.addItem(command.productId, command.quantity);
 
-        Order order = Order.create(
-            command.customerId()
-        );
-
-        order.addItem(
-            command.productId(),
-            command.quantity()
-        );
-
-        orderRepository.save(order);
-    }
+    await this.orderRepository.save(order);
+  }
 }
 ```
 
@@ -373,34 +359,31 @@ Examples:
 
 For example:
 
-```
-public record OrderPlaced(
-    UUID orderId,
-    UUID customerId,
-    BigDecimal totalAmount
-) {}
+```ts
+export interface OrderPlaced {
+  orderId: string;
+  customerId: string;
+  totalAmount: number;
+}
 ```
 
 When an order is placed, your domain can raise an event:
 
-```java
-public class Order {
+```ts
+export class Order {
+  private events: DomainEvent[] = [];
 
-    private List<DomainEvent> events = new ArrayList<>();
+  place(): void {
+    // Validate business rules
 
-    public void place() {
-        // Validate business rules
+    this.status = OrderStatus.PLACED;
 
-        this.status = OrderStatus.PLACED;
-
-        events.add(
-            new OrderPlaced(
-                id.value(),
-                customerId.value(),
-                totalAmount()
-            )
-        );
-    }
+    this.events.push({
+      orderId: this.id.value,
+      customerId: this.customerId.value,
+      totalAmount: this.totalAmount(),
+    } satisfies OrderPlaced);
+  }
 }
 ```
 
@@ -469,25 +452,29 @@ The gateway returns:
 
 Your **Payment** domain uses:
 
-```json
+```ts
 enum PaymentStatus {
-    PENDING,
-    COMPLETED,
-    FAILED,
-    REFUNDED
+  PENDING,
+  COMPLETED,
+  FAILED,
+  REFUNDED,
 }
 ```
 
 Instead of allowing gateway-specific terminology to spread throughout your domain, create an adapter:
 
-```java
-public PaymentStatus mapStatus(String gatewayStatus) {
-    return switch (gatewayStatus) {
-        case "CAPTURED" -> PaymentStatus.COMPLETED;
-        case "PENDING" -> PaymentStatus.PENDING;
-        case "DECLINED" -> PaymentStatus.FAILED;
-        default -> throw new IllegalArgumentException();
-    };
+```ts
+export function mapStatus(gatewayStatus: string): PaymentStatus {
+  switch (gatewayStatus) {
+    case "CAPTURED":
+      return PaymentStatus.COMPLETED;
+    case "PENDING":
+      return PaymentStatus.PENDING;
+    case "DECLINED":
+      return PaymentStatus.FAILED;
+    default:
+      throw new Error();
+  }
 }
 ```
 
