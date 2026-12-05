@@ -1,0 +1,61 @@
+# Service
+
+## Domain Services
+
+A Domain Service contains business logic that doesn't naturally belong to a particular Entity or Value Object.
+
+For example, imagine a pricing calculation involving several domain concepts.
+
+```ts
+export class PricingService {
+  calculateFinalPrice(order: Order, customer: Customer): Money {
+    // Business pricing rules
+    // Customer discount
+    // Order discount
+    // Final price calculation
+  }
+}
+```
+
+
+## Application Service
+
+An Application Service coordinates a use case.
+
+Its responsibilities include:
+
+- Loading domain objects.
+- Calling domain behavior.
+- Managing the use-case workflow.
+- Saving changes.
+- Coordinating transactions.
+It doesn't contain complex business rules.
+
+Example:
+
+```ts
+@Injectable()
+export class PlaceOrderUseCase {
+  constructor(private readonly orderRepository: OrderRepository) {}
+
+  async execute(command: PlaceOrderCommand): Promise<void> {
+    const order = Order.create(command.customerId);
+
+    order.addItem(command.productId, command.quantity);
+
+    await this.orderRepository.save(order);
+  }
+}
+```
+
+
+## Domain Service vs. Application Service
+
+| Domain Service                 | Application Service                     |
+| ------------------------------ | --------------------------------------- |
+| Contains domain/business logic | Coordinates use cases                   |
+| Works with domain objects      | Calls domain objects and services       |
+| Independent of infrastructure  | May depend on infrastructure interfaces |
+| Example: Calculate discount    | Example: Place order                    |
+
+**Application Services coordinate. Domain Objects enforce business rules. Domain Services handle business rules that don't belong naturally to one object.**

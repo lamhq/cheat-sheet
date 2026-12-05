@@ -1,0 +1,72 @@
+# Domain and Subdomains
+
+## Introduction
+
+A **domain** is the business area your software is trying to solve.
+
+**Subdomain:** one functional area of the business. Every domain is made of several subdomains, whether the organization is large or small.
+
+Ideally, each subdomain maps one-to-one to a bounded context.
+
+**Examples**:
+
+| Domain | Core Subdomain | Supporting Subdomains | Generic Subdomains |
+|---|---|---|---|
+| **E-commerce** | Ordering (customer orders) | Catalog (product information), Inventory (stock management), Customer (customer accounts) | Payment (payment processing), Shipping (order delivery) |
+| **Ride-sharing app** | Driver–rider matching and pricing | Driver onboarding, Trip history, Ratings | Maps and routing, Identity, Payment processing |
+| **Bank** | Lending and credit risk scoring | Account management, Customer onboarding | Notifications, Authentication, Ledger software |
+| **Book publishing** | Editorial workflow and royalty calculation | Print production, Marketing campaigns | Shipping, Accounting, Document storage |
+| **Hospital** | Clinical decision support and care pathways | Patient scheduling, Billing | Email, Identity, Lab-result formats (HL7/FHIR) |
+| **Logistics** | Route optimization | Warehouse management, Fleet maintenance | Mapping, Customs documentation, Accounting |
+| **Game studio** | Gameplay mechanics and progression | Matchmaking, Store and purchases | Analytics, Authentication, Crash reporting |
+| **Agile project tool** | Scrum backlog, sprints, releases | Team collaboration (forums, calendars) | Identity and access management |
+
+:::info
+In legacy systems (often a "Big Ball of Mud"), subdomains and contexts overlap. A context may cover several subdomains, and a subdomain may be spread across several contexts.
+:::
+
+## Subdomain types
+
+| Type | Meaning | How to invest |
+|---|---|---|
+| **Core** | Distinguishes the business and gives it competitive advantage | Best developers, domain experts, and the most effort. Most DDD work goes here. |
+| **Supporting** | Essential and somewhat specialized, but not a differentiator | Build it, but don't aim for excellence. |
+| **Generic** | Common problems with nothing special to the business (for example, mapping, authentication, or off-the-shelf purchasing) | Buy or use an existing solution. |
+
+### Core Domain
+
+The business capability that gives the company its competitive advantage.
+
+**How to invest**: best developers, domain experts, and most effort should be invested here.
+
+Example:
+
+- For an online marketplace, its recommendation or marketplace-matching logic might be core.
+- For a food delivery company, its delivery optimization might be core.
+
+### Supporting Subdomain
+
+Business functionality that is essential and supports the core domain but doesn't differentiate the business.
+
+**How to invest**: Build it, but don't aim for excellence.
+
+Examples:
+
+- Order management
+- Inventory management
+- Customer management
+
+### Generic Subdomain
+
+Common functionality with nothing special to the business.
+
+**How to invest**: Buy or use an existing solution.
+
+Examples:
+
+- Authentication
+- Email notifications
+- Logging
+- Payment gateway integration
+
+You may use existing products or third-party solutions for generic subdomains rather than building everything yourself.

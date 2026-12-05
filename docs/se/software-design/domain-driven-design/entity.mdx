@@ -1,0 +1,17 @@
+## Entity
+
+An Entity is an object that has a unique identity throughout its lifecycle.
+
+An entity is identified by its identity, not simply by its attributes.
+
+For example, an **Order**:
+
+```ts
+class Order {
+  private id: OrderId;
+  private status: OrderStatus;
+  private items: OrderItem[];
+}
+```
+
+Two orders can contain exactly the same items but still be different orders because they have different IDs.

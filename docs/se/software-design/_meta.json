@@ -1,3 +1,8 @@
 [
-  "domain-driven-design"
+  {
+    "name": "domain-driven-design",
+    "type": "dir",
+    "collapsed": true,
+    "collapsible": true
+  }
 ]

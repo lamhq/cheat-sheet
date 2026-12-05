@@ -1,0 +1,45 @@
+# Repository
+
+A Repository provides an abstraction for retrieving and persisting domain objects.
+
+Instead of putting database queries directly inside your business logic, you define an interface that describes what your domain needs.
+
+A Repository should generally work with domain objects and have meaningful collection-like operations.
+
+For example:
+
+```ts
+export interface OrderRepository {
+  findById(id: OrderId): Promise<Order | undefined>;
+
+  save(order: Order): Promise<void>;
+}
+```
+
+An implementation might look like:
+
+```ts
+@Injectable()
+export class TypeOrmOrderRepository implements OrderRepository {
+  constructor(private readonly repository: OrderEntityRepository) {}
+
+  async findById(id: OrderId): Promise<Order | undefined> {
+    const entity = await this.repository.findOneBy({ id: id.value });
+    return entity ? OrderMapper.toDomain(entity) : undefined;
+  }
+
+  async save(order: Order): Promise<void> {
+    await this.repository.save(OrderMapper.toEntity(order));
+  }
+}
+```
+
+Important concepts:
+
+- Repository interface: Domain-facing abstraction.
+- Repository implementation: Infrastructure concern.
+- Database: Persistence mechanism.
+
+:::note
+Don't confuse a DDD Repository with a generic DAO that exposes every possible database operation.
+:::

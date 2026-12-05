@@ -1,0 +1,67 @@
+# Aggregate
+
+An **Aggregate** is a group of related domain objects treated as a consistency boundary.
+
+The **Aggregate Root** is the entity through which external code accesses and modifies that aggregate.
+
+```mermaid
+classDiagram
+    class Order {
+        +String orderId
+        +String status
+        +Decimal total
+    }
+
+    class OrderItem {
+        +String product
+        +Integer quantity
+        +Decimal price
+    }
+
+    class ShippingAddress {
+        +String street
+        +String city
+        +String country
+    }
+
+    Order *-- OrderItem : contains
+    Order *-- ShippingAddress : ships to
+```
+
+Instead of allowing external code to modify individual OrderItems directly, you expose business operations through Order.
+
+```ts
+class Order {
+  private id: OrderId;
+  private status: OrderStatus;
+  private items: OrderItem[];
+
+  addItem(product: Product, quantity: number): void {
+    if (quantity <= 0) {
+      throw new Error();
+    }
+
+    this.items.push(new OrderItem(product, quantity));
+  }
+
+  confirm(): void {
+    if (this.items.length === 0) {
+      throw new Error("Order is empty");
+    }
+
+    this.status = OrderStatus.CONFIRMED;
+  }
+}
+```
+
+### Aggregate Rules
+
+1. External objects should modify an aggregate through its root.
+2. An aggregate should protect its own invariants.
+3. Keep aggregates relatively small.
+4. Reference other aggregates by ID rather than embedding their entire object graphs.
+5. Avoid transactions spanning multiple aggregates when possible.
+
+:::info
+Aggregates help define transaction boundaries inside a service. They don't automatically define microservice boundaries.
+:::

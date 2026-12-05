@@ -4,487 +4,54 @@
 
 Domain-Driven Design (DDD) is an approach to designing software around the **business domain** rather than organizing everything around technical concerns (frameworks, libraries, or infrastructure).
 
+It combines:
+- **Strategic design**: understanding the domain, how to split the business into bounded areas, and how those areas relate.
+- **Tactical design**: expressing the domain model through entities, value objects, aggregates, domain events, and other building blocks.
 
-## Domain
+DDD helps teams build a model that explicitly reflects the business goals.
 
-A **domain** is the business area your software is trying to solve.
+DDD is not heavy ceremony. It should fit into agile practices you already use.
 
-Examples:
 
-| Business      | Domain                                   |
-| ------------- | ---------------------------------------- |
-| E-commerce    | Selling products online                  |
-| Banking       | Managing financial transactions          |
-| Food delivery | Ordering and delivering food             |
-| Gaming        | Managing players, matches, and purchases |
-| Hospital      | Managing patients and medical operations |
+## Benefits
 
-A domain can contain multiple subdomains. For example, an e-commerce domain might contain:
+DDD helps the business in these ways:
 
-- **Catalog**: Product information
-- **Ordering**: Customer orders
-- **Payment**: Payment processing
-- **Inventory**: Stock management
-- **Shipping**: Order delivery
-- **Customer**: Customer accounts
+1. **The organization gains a useful model of its domain**, focused on the Core Domain.
+2. **The business understands itself better**, which can feed vision and marketing.
+3. **Domain experts contribute to software design** and reach consensus with each other.
+4. **User experience improves**. UX follows the expert model, so users make correct decisions with less training.
+5. **Clean boundaries surround pure models**.
+6. **Enterprise architecture is better organized** through explicit boundaries and Context Maps.
+7. **DDD fits well with Agile development**. Modeling is continuous, the design stays lightweight, and the model is refined in every iteration, with no heavy up-front design needed.
+8. **New tools for modeling business problem domain** through both strategic and tactical designs.
 
-### Core Domain
 
-The business capability that gives the company its competitive advantage. This is where you should invest the most engineering effort.
+## Should your project use DDD?
 
-Example:
+DDD pays off where the business is complex and important. Not for simple, easily replaced applications.
 
-- For an online marketplace, its recommendation or marketplace-matching logic might be core.
-- For a food delivery company, its delivery optimization might be core.
+Use DDD to model a complex domain in the simplest possible way, never to add complexity.
 
-### Supporting Subdomain
+Score your project with the table below. Award the points for each row that describes it, then add them up.
 
-Business functionality that supports the core domain but doesn't differentiate the business.
+| If your project... | Points | What to consider |
+|---|---|---|
+| Is purely CRUD on database tables | 0 | If users could safely edit the tables directly, a simple database tool is enough. |
+| Has about 30 or fewer business operations with minimal logic | 1 | A framework like Ruby on Rails or Grails can handle it without losing control. |
+| Has roughly 30 to 40 user stories or use case flows, creeping toward complexity | 2 | Developers tend to underestimate complexity. |
+| Will grow in complexity over time | 3 | If domain experts already ask for complex features, lean toward DDD. |
+| Will change often over several years, with non-trivial changes | 4 | DDD helps manage refactoring the model over time. |
+| Is in a domain new to you and your team | 5 | Expect real complexity and close work with domain experts. |
 
-Examples:
+**Interpreting the total:**
 
-- Order management
-- Inventory management
-- Customer management
+- **7 or higher:** Seriously consider DDD.
+- **Below 7:** A simpler approach is probably sufficient, though DDD may still help if one complexity criterion applies strongly.
 
-### Generic Subdomain
 
-Common functionality that many businesses need.
+## Challenges
 
-Examples:
-
-- Authentication
-- Email notifications
-- Logging
-- Payment gateway integration
-
-You may use existing products or third-party solutions for generic subdomains rather than building everything yourself.
-
-
-## Bounded Context
-
-A **Bounded Context** is an explicit boundary within which a particular business model and its terminology have a consistent meaning.
-
-For example, the `Product` model in an e-commerce application:
-
-In the **Catalog** context:
-
-```json
-{
-  "productId": "P001",
-  "name": "Gaming Laptop",
-  "description": "High-performance laptop",
-  "price": 1500,
-  "category": "Electronics"
-}
-```
-
-In the **Ordering** context, a product might look like:
-
-```json
-{
-  "productId": "P001",
-  "productName": "Gaming Laptop",
-  "unitPrice": 1500,
-  "quantity": 2
-}
-```
-
-In the **Inventory** context:
-
-```json
-{
-  "productId": "P001",
-  "warehouseId": "W001",
-  "availableQuantity": 25,
-  "reservedQuantity": 5
-}
-```
-
-:::note
-Each context has different responsibilities, you shouldn't force all three contexts to share one giant model.
-:::
-
-One guideline for Microservice design: **One bounded context = one independently deployable microservice.**
-
-
-## Ubiquitous Language
-
-Ubiquitous Language means using a shared vocabulary between developers, business analysts, and domain experts.
-
-:::tip
-Build a glossary of business terms before designing your service interfaces.
-:::
-
-
-## Entity and Value Object
-
-### Entity
-
-An Entity is an object that has a unique identity throughout its lifecycle.
-
-An entity is identified by its identity, not simply by its attributes.
-
-For example, an **Order**:
-
-```ts
-class Order {
-  private id: OrderId;
-  private status: OrderStatus;
-  private items: OrderItem[];
-}
-```
-
-Two orders can contain exactly the same items but still be different orders because they have different IDs.
-
-### Value Object
-
-A Value Object is an object defined by its attributes rather than a unique identity.
-
-Value Objects should generally be immutable.
-
-Example:
-
-```ts
-class Money {
-  private amount: number;
-  private currency: Currency;
-}
-```
-
-Two Money objects with the same amount and currency are considered equal by value.
-
-### Entity vs. Value Object
-
-| Entity         | Value Object            |
-| -------------- | ----------------------- |
-| Has identity   | No independent identity |
-| Has lifecycle  | Usually immutable       |
-| Equality by ID | Equality by attributes  |
-| Example: Order | Example: Money          |
-
-
-## Aggregate and Aggregate Root
-
-An **Aggregate** is a group of related domain objects treated as a consistency boundary.
-
-The **Aggregate Root** is the entity through which external code accesses and modifies that aggregate.
-
-```mermaid
-classDiagram
-    class Order {
-        +String orderId
-        +String status
-        +Decimal total
-    }
-
-    class OrderItem {
-        +String product
-        +Integer quantity
-        +Decimal price
-    }
-
-    class ShippingAddress {
-        +String street
-        +String city
-        +String country
-    }
-
-    Order *-- OrderItem : contains
-    Order *-- ShippingAddress : ships to
-```
-
-Instead of allowing external code to modify individual OrderItems directly, you expose business operations through Order.
-
-```ts
-class Order {
-  private id: OrderId;
-  private status: OrderStatus;
-  private items: OrderItem[];
-
-  addItem(product: Product, quantity: number): void {
-    if (quantity <= 0) {
-      throw new Error();
-    }
-
-    this.items.push(new OrderItem(product, quantity));
-  }
-
-  confirm(): void {
-    if (this.items.length === 0) {
-      throw new Error("Order is empty");
-    }
-
-    this.status = OrderStatus.CONFIRMED;
-  }
-}
-```
-
-### Aggregate Rules
-
-1. External objects should modify an aggregate through its root.
-2. An aggregate should protect its own invariants.
-3. Keep aggregates relatively small.
-4. Reference other aggregates by ID rather than embedding their entire object graphs.
-5. Avoid transactions spanning multiple aggregates when possible.
-
-:::info
-Aggregates help define transaction boundaries inside a service. They don't automatically define microservice boundaries.
-:::
-
-
-## Repository
-
-A Repository provides an abstraction for retrieving and persisting domain objects.
-
-Instead of putting database queries directly inside your business logic, you define an interface that describes what your domain needs.
-
-A Repository should generally work with domain objects and have meaningful collection-like operations.
-
-For example:
-
-```ts
-export interface OrderRepository {
-  findById(id: OrderId): Promise<Order | undefined>;
-
-  save(order: Order): Promise<void>;
-}
-```
-
-An implementation might look like:
-
-```ts
-@Injectable()
-export class TypeOrmOrderRepository implements OrderRepository {
-  constructor(private readonly repository: OrderEntityRepository) {}
-
-  async findById(id: OrderId): Promise<Order | undefined> {
-    const entity = await this.repository.findOneBy({ id: id.value });
-    return entity ? OrderMapper.toDomain(entity) : undefined;
-  }
-
-  async save(order: Order): Promise<void> {
-    await this.repository.save(OrderMapper.toEntity(order));
-  }
-}
-```
-
-Important concepts:
-
-- Repository interface: Domain-facing abstraction.
-- Repository implementation: Infrastructure concern.
-- Database: Persistence mechanism.
-
-:::note
-Don't confuse a DDD Repository with a generic DAO that exposes every possible database operation.
-:::
-
-
-## Service
-
-### Domain Services
-
-A Domain Service contains business logic that doesn't naturally belong to a particular Entity or Value Object.
-
-For example, imagine a pricing calculation involving several domain concepts.
-
-```ts
-export class PricingService {
-  calculateFinalPrice(order: Order, customer: Customer): Money {
-    // Business pricing rules
-    // Customer discount
-    // Order discount
-    // Final price calculation
-  }
-}
-```
-
-
-### Application Service
-
-An Application Service coordinates a use case.
-
-Its responsibilities include:
-
-- Loading domain objects.
-- Calling domain behavior.
-- Managing the use-case workflow.
-- Saving changes.
-- Coordinating transactions.
-It doesn't contain complex business rules.
-
-Example:
-
-```ts
-@Injectable()
-export class PlaceOrderUseCase {
-  constructor(private readonly orderRepository: OrderRepository) {}
-
-  async execute(command: PlaceOrderCommand): Promise<void> {
-    const order = Order.create(command.customerId);
-
-    order.addItem(command.productId, command.quantity);
-
-    await this.orderRepository.save(order);
-  }
-}
-```
-
-
-### Domain Service vs. Application Service
-
-| Domain Service                 | Application Service                     |
-| ------------------------------ | --------------------------------------- |
-| Contains domain/business logic | Coordinates use cases                   |
-| Works with domain objects      | Calls domain objects and services       |
-| Independent of infrastructure  | May depend on infrastructure interfaces |
-| Example: Calculate discount    | Example: Place order                    |
-
-**Application Services coordinate. Domain Objects enforce business rules. Domain Services handle business rules that don't belong naturally to one object.**
-
-
-## Domain Events
-
-A Domain Event represents something meaningful that happened in the business domain.
-
-A Domain Event should generally be named in the past tense because it represents something that has already happened.
-
-Examples:
-
-- OrderPlaced
-- PaymentCompleted
-- InventoryReserved
-- OrderCancelled
-- ShipmentDispatched
-
-For example:
-
-```ts
-export interface OrderPlaced {
-  orderId: string;
-  customerId: string;
-  totalAmount: number;
-}
-```
-
-When an order is placed, your domain can raise an event:
-
-```ts
-export class Order {
-  private events: DomainEvent[] = [];
-
-  place(): void {
-    // Validate business rules
-
-    this.status = OrderStatus.PLACED;
-
-    this.events.push({
-      orderId: this.id.value,
-      customerId: this.customerId.value,
-      totalAmount: this.totalAmount(),
-    } satisfies OrderPlaced);
-  }
-}
-```
-
-### Domain Event vs. Integration Event
-
-| Domain Event                        | Integration Event                        |
-| ----------------------------------- | ---------------------------------------- |
-| Internal to a bounded context       | Shared with other bounded contexts       |
-| Represents a domain fact            | Represents a fact other services need    |
-| Can contain internal domain details | Should expose a stable external contract |
-| Often handled in-process            | Often published through a message broker |
-
-
-For example:
-
-```
-Ordering Context
-       |
-       v
-  OrderPlaced
-       |
-       v
-Integration Event: OrderCreated
-       |
-       v
-   Message Broker
-       |
-       +------> Payment Service
-       |
-       +------> Inventory Service
-       |
-       +------> Notification Service
-```
-
-
-## Context Mapping
-
-Context Maps show how Bounded Contexts communicate/relate to one another.
-
-Here are some common patterns:
-
-### Customer-Supplier
-
-One context provides information or functionality that another context depends on.
-
-Example:
-
-- Catalog provides product information.
-- Ordering consumes product information.
-
-
-### Anti-Corruption Layer
-
-An Anti-Corruption Layer protects your domain model from an external system's model.
-
-Imagine integrating with an external payment gateway (Stripe, for example).
-
-The gateway returns:
-
-```json
-{
-  "transaction_state": "CAPTURED",
-  "gateway_reference": "TX123"
-}
-```
-
-Your **Payment** domain uses:
-
-```ts
-enum PaymentStatus {
-  PENDING,
-  COMPLETED,
-  FAILED,
-  REFUNDED,
-}
-```
-
-Instead of allowing gateway-specific terminology to spread throughout your domain, create an adapter:
-
-```ts
-export function mapStatus(gatewayStatus: string): PaymentStatus {
-  switch (gatewayStatus) {
-    case "CAPTURED":
-      return PaymentStatus.COMPLETED;
-    case "PENDING":
-      return PaymentStatus.PENDING;
-    case "DECLINED":
-      return PaymentStatus.FAILED;
-    default:
-      throw new Error();
-  }
-}
-```
-
-This isolates external dependencies.
-
-
-### Shared Kernel
-
-Two bounded contexts share a small, explicitly agreed-upon part of their domain model.
-
-Use this carefully.
-
-Sharing too much code creates tight coupling between services.
+- **Time:** Building a Ubiquitous Language takes effort, and DDD does not work as a shortcut.
+- **Domain expert access:** Without at least one real expert committed to the team, you won't uncover deep knowledge. Find experts by role and expertise, not job title. Make involvement easy, for example by scheduling around their workload.
+- **Developer mindset:** Developers must shift from technical thinking toward domain thinking, and design behaviors, not just attributes.

@@ -1,0 +1,69 @@
+# Context Mapping
+
+Context Maps show how Bounded Contexts communicate/relate to one another.
+
+Here are some common patterns:
+
+## Customer-Supplier
+
+One context provides information or functionality that another context depends on.
+
+Example:
+
+- Catalog provides product information.
+- Ordering consumes product information.
+
+
+## Anti-Corruption Layer
+
+An Anti-Corruption Layer protects your domain model from an external system's model.
+
+Imagine integrating with an external payment gateway (Stripe, for example).
+
+The gateway returns:
+
+```json
+{
+  "transaction_state": "CAPTURED",
+  "gateway_reference": "TX123"
+}
+```
+
+Your **Payment** domain uses:
+
+```ts
+enum PaymentStatus {
+  PENDING,
+  COMPLETED,
+  FAILED,
+  REFUNDED,
+}
+```
+
+Instead of allowing gateway-specific terminology to spread throughout your domain, create an adapter:
+
+```ts
+export function mapStatus(gatewayStatus: string): PaymentStatus {
+  switch (gatewayStatus) {
+    case "CAPTURED":
+      return PaymentStatus.COMPLETED;
+    case "PENDING":
+      return PaymentStatus.PENDING;
+    case "DECLINED":
+      return PaymentStatus.FAILED;
+    default:
+      throw new Error();
+  }
+}
+```
+
+This isolates external dependencies.
+
+
+## Shared Kernel
+
+Two bounded contexts share a small, explicitly agreed-upon part of their domain model.
+
+Use this carefully.
+
+Sharing too much code creates tight coupling between services.

@@ -1,0 +1,25 @@
+# Value Object
+
+A Value Object is an object defined by its attributes rather than a unique identity.
+
+Value Objects should generally be immutable.
+
+Example:
+
+```ts
+class Money {
+  private amount: number;
+  private currency: Currency;
+}
+```
+
+Two Money objects with the same amount and currency are considered equal by value.
+
+### Entity vs. Value Object
+
+| Entity         | Value Object            |
+| -------------- | ----------------------- |
+| Has identity   | No independent identity |
+| Has lifecycle  | Usually immutable       |
+| Equality by ID | Equality by attributes  |
+| Example: Order | Example: Money          |
