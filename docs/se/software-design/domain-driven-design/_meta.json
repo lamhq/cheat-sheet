@@ -2,11 +2,11 @@
   "ubiquitous-language",
   "domain",
   "bounded-context",
+  "context-maps",
   "entity",
   "value-object",
   "aggregate",
   "repository",
   "service",
-  "domain-event",
-  "context-mapping"
+  "domain-event"
 ]

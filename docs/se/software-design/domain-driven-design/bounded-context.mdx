@@ -4,7 +4,25 @@
 
 A **Bounded Context** is an explicit boundary where every term in the Ubiquitous Language has a precise meaning.
 
-The same word can mean different things in different contexts. For example, the `Product` model in an e-commerce application:
+Each Bounded Context has its own:
+
+- Domain Model
+- Ubiquitous Language
+- Business rules
+- Technical implementation
+
+:::danger
+Identical objects in two contexts usually means the boundary is wrong, unless the contexts deliberately share a Shared Kernel.
+:::
+
+:::tip
+One bounded context = one independently deployable microservice.
+:::
+
+
+## Example
+
+Consider the `Product` model in an e-commerce application:
 
 In the **Catalog** context:
 
@@ -44,41 +62,18 @@ In the **Inventory** context:
 You shouldn't force using one giant model for all contexts. Each context has different responsibilities, and should have its own model.
 :::
 
-A context is not a JAR, DLL, folder, or diagram. Those can be used to *package* a context, but they don't define it.
-
-
-## Domain models
-
-A context can contain more than the domain model. It may include the UI, application services, service endpoints, and a database schema when the model drives that schema.
-
-:::danger
-Identical objects in two contexts usually means the boundary is wrong, unless the contexts deliberately share a Shared Kernel.
-:::
-
-:::tip
-One bounded context = one independently deployable microservice.:::
-
 
 ## Integration
 
 A bounded context is integrate with others through explicit mappings ([Context Maps](./context-mapping.mdx)).
 
-Don't pass a model object across a boundary as is.
 
-
-## Context Size
+## Guidelines
 
 A Bounded Context should be as big as it needs to be to fully express its Ubiquitous Language.
 
 Don't let **architecture influence** Bounded Contexts as technical boundaries, instead focus on the linguistic boundaries defined by the Ubiquitous Language.
 
-Don't devine a Context to **hand out work** to available developers. Use **Modules** inside one context to organize code and divide work.
+Don't devine a Context to **hand out work easily**. Use **Modules** inside one context to organize code and divide work.
 
-**One team per context.** Two teams in one context produce two competing languages. The exception is a deliberate Shared Kernel between two teams.
-
-
-## Ubiquitous Language
-
-Each Bounded Context has its own Ubiquitous Language, the team uses this language to communicate and implement it.
-
-Think of Bounded Context as **where a particular model and language apply**.
+There should be **one team per context**. Two teams in one context produce two competing languages. The exception is a deliberate Shared Kernel between two teams.
