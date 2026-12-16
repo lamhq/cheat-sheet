@@ -1,0 +1,74 @@
+# Domain Events
+
+A Domain Event represents something meaningful that happened in the business domain.
+
+A Domain Event should generally be named in the past tense because it represents something that has already happened.
+
+Examples:
+
+- OrderPlaced
+- PaymentCompleted
+- InventoryReserved
+- OrderCancelled
+- ShipmentDispatched
+
+For example:
+
+```ts
+export interface OrderPlaced {
+  orderId: string;
+  customerId: string;
+  totalAmount: number;
+}
+```
+
+When an order is placed, your domain can raise an event:
+
+```ts
+export class Order {
+  private events: DomainEvent[] = [];
+
+  place(): void {
+    // Validate business rules
+
+    this.status = OrderStatus.PLACED;
+
+    this.events.push({
+      orderId: this.id.value,
+      customerId: this.customerId.value,
+      totalAmount: this.totalAmount(),
+    } satisfies OrderPlaced);
+  }
+}
+```
+
+## Domain Event vs. Integration Event
+
+| Domain Event                        | Integration Event                        |
+| ----------------------------------- | ---------------------------------------- |
+| Internal to a bounded context       | Shared with other bounded contexts       |
+| Represents a domain fact            | Represents a fact other services need    |
+| Can contain internal domain details | Should expose a stable external contract |
+| Often handled in-process            | Often published through a message broker |
+
+
+For example:
+
+```
+Ordering Context
+       |
+       v
+  OrderPlaced
+       |
+       v
+Integration Event: OrderCreated
+       |
+       v
+   Message Broker
+       |
+       +------> Payment Service
+       |
+       +------> Inventory Service
+       |
+       +------> Notification Service
+```

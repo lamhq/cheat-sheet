@@ -1,0 +1,100 @@
+# Bounded Context
+
+## Introduction
+
+A **Bounded Context** is an explicit boundary where every term in the Ubiquitous Language has a precise meaning.
+
+Each Bounded Context has its own:
+
+- Domain Model
+- Ubiquitous Language
+- Business rules
+- Technical implementation
+
+:::danger
+Identical objects in two contexts usually means the boundary is wrong, unless the contexts deliberately share a Shared Kernel.
+:::
+
+
+## Example
+
+Consider the `Product` model in an e-commerce application:
+
+In the **Catalog** context:
+
+```json
+{
+  "productId": "P001",
+  "name": "Gaming Laptop",
+  "description": "High-performance laptop",
+  "price": 1500,
+  "category": "Electronics"
+}
+```
+
+In the **Ordering** context, a product might look like:
+
+```json
+{
+  "productId": "P001",
+  "productName": "Gaming Laptop",
+  "unitPrice": 1500,
+  "quantity": 2
+}
+```
+
+In the **Inventory** context:
+
+```json
+{
+  "productId": "P001",
+  "warehouseId": "W001",
+  "availableQuantity": 25,
+  "reservedQuantity": 5
+}
+```
+
+:::danger
+You shouldn't force using one giant model for all contexts. Each context has different responsibilities, and should have its own model.
+:::
+
+
+## Integration
+
+A bounded context is integrate with others through explicit mappings ([Context Maps](./context-mapping.mdx)).
+
+
+## Guidelines
+
+A Bounded Context should be as big as it needs to be to fully express its Ubiquitous Language.
+
+Don't let **architecture influence** Bounded Contexts as technical boundaries, instead focus on the linguistic boundaries defined by the Ubiquitous Language.
+
+Don't devine a Context to **hand out work easily**. Use **Modules** inside one context to organize code and divide work.
+
+There should be **one team per context**. Two teams in one context produce two competing languages. The exception is a deliberate Shared Kernel between two teams.
+
+
+## Subdomains
+
+Key difference:
+- **Subdomain** = How you divide the business. Focus on business capabilities.
+- **Bounded Context** = How you define boundaries for software models. Focus on Domain model boundaries.
+
+For example, in an e-commerce application:
+- Domain = E-commerce
+- Subdomains:
+  - Order Management (Core)
+  - Inventory Management (Supporting)
+  - User Authentication (Generic)
+- Bounded Contexts:
+  - Order Management Context: Order, OrderItem, OrderStatus
+  - Inventory Management Context: InventoryItem, StockLevel, StockReservation, InventoryRepository
+  - Identity Context: User, Credentials, AuthenticationService
+
+One Subdomain can have multiple Bounded Contexts, because these capabilities may require different models, business rules, and Ubiquitous Languages. A Bounded Context can support multiple closely related business capabilities.
+
+For example, consider Inventory Management with three bounded contexts:
+- Warehouse Context: Warehouse locations, storage, stock movements
+- Reservation Context: Stock reservations and release
+- Forecasting Context: Stock demand and replenishment forecasts

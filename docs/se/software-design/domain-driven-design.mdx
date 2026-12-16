@@ -1,0 +1,74 @@
+# Domain-Driven Design
+
+## Introduction
+
+Domain-Driven Design (DDD) is an approach to software development in which the **business domain** and **domain model** are at the center of the design process..
+
+It combines:
+- **Strategic design**: organize and divide the overall system into bounded areas, understanding how those areas relate.
+- **Tactical design**: expressing the domain model through entities, value objects, aggregates, domain events, and other building blocks.
+
+DDD helps teams build a model that explicitly reflects the business goals.
+
+DDD encourages us to start with:
+- What business problem are we trying to solve?
+- What are the important business rules?
+- How do domain experts understand the business?
+- How can our software accurately represent the business domain?
+
+DDD is not heavy ceremony. It should fit into agile practices you already use.
+
+
+## Benefits
+
+DDD helps the business in these ways:
+
+1. **The organization gains a useful model of its domain**, focused on the Core Domain.
+2. **The business understands itself better**, which can feed vision and marketing.
+3. **Domain experts contribute to software design** and reach consensus with each other.
+4. **User experience improves**. UX follows the expert model, so users make correct decisions with less training.
+5. **Clean boundaries surround pure models**.
+6. **Enterprise architecture is better organized** through explicit boundaries and Context Maps.
+7. **DDD fits well with Agile development**. Modeling is continuous, the design stays lightweight, and the model is refined in every iteration, with no heavy up-front design needed.
+8. **New tools for modeling business problem domain** through both strategic and tactical designs.
+
+
+## Should your project use DDD?
+
+DDD pays off where the business is complex and important. Not for simple, easily replaced applications.
+
+Use DDD to model a complex domain in the simplest possible way, never to add complexity.
+
+Score your project with the table below. Award the points for each row that describes it, then add them up.
+
+| If your project... | Points | What to consider |
+|---|---|---|
+| Is purely CRUD on database tables | 0 | If users could safely edit the tables directly, a simple database tool is enough. |
+| Has about 30 or fewer business operations with minimal logic | 1 | A framework like Ruby on Rails or Grails can handle it without losing control. |
+| Has roughly 30 to 40 user stories or use case flows, creeping toward complexity | 2 | Developers tend to underestimate complexity. |
+| Will grow in complexity over time | 3 | If domain experts already ask for complex features, lean toward DDD. |
+| Will change often over several years, with non-trivial changes | 4 | DDD helps manage refactoring the model over time. |
+| Is in a domain new to you and your team | 5 | Expect real complexity and close work with domain experts. |
+
+**Interpreting the total:**
+
+- **7 or higher:** Seriously consider DDD.
+- **Below 7:** A simpler approach is probably sufficient, though DDD may still help if one complexity criterion applies strongly.
+
+
+## Challenges
+
+- **Time:** Building a Ubiquitous Language takes effort, and DDD does not work as a shortcut.
+- **Domain expert access:** Without at least one real expert committed to the team, you won't uncover deep knowledge. Find experts by role and expertise, not job title. Make involvement easy, for example by scheduling around their workload.
+- **Developer mindset:** Developers must shift from technical thinking toward domain thinking, and design behaviors, not just attributes.
+
+
+## Mistakes
+
+When applying DDD, avoid these common mistakes:
+
+1. **Thinking DDD means using design patterns**: DDD is not simply about using Entities, Repositories, or Aggregates.
+2. **Ignoring domain experts**: Developers cannot build a good domain model without understanding the business.
+3. **Creating an anemic domain model**: Domain objects contain only data, while all business logic is placed in services.
+4. **Designing around the database**: The database schema should not dictate the domain model.
+5. **Treating DDD as a silver bullet**: DDD is not suitable for every type of software or every level of business complexity.

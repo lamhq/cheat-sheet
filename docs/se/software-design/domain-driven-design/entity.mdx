@@ -1,0 +1,190 @@
+# Entity
+
+## Introduction
+
+An Entity is a domain object with a unique identity whose state can change over time.
+
+Key points:
+
+- Identity uniquely identifies an Entity.
+- Attributes describe the Entity's state.
+- State can change, but identity must remain stable.
+
+For example, an **Order**:
+
+```ts
+class Order {
+  private id: OrderId;
+  private status: OrderStatus;
+  private items: OrderItem[];
+}
+```
+
+Two orders can contain exactly the same items but still be different orders because they have different IDs.
+
+
+## Behavior-Rich Entities
+
+Entities should contain domain-related behavior rather than simply holding data.
+
+```java
+class Order {
+    private OrderStatus status;
+
+    public void confirm() {
+        if (status != OrderStatus.CREATED) {
+            throw new IllegalStateException();
+        }
+
+        status = OrderStatus.CONFIRMED;
+    }
+}
+```
+
+Pattern to avoid: Anemic Entities that only store data; behavior is implemented elsewhere:
+
+```java
+class Order {
+    private OrderStatus status;
+
+    public void setStatus(OrderStatus status) {
+        this.status = status;
+    }
+}
+```
+
+
+## Identity Strategies
+
+### User-provided
+
+The identity is provided by the user or an external system.
+
+**Examples**:
+- Username
+- ISBN for a book
+- Tax identification number
+- External customer reference
+
+**Characteristics**:
+- The identity comes from an external source.
+- The application does not need to generate it.
+- The identity may have business meaning.
+- The application must validate uniqueness and other identity constraints.
+
+**When to use**:
+- The domain already has a natural identifier.
+- An external system owns the identity.
+- The identity is meaningful to users or business processes.
+
+**Potential problem**:
+- Users make mistakes
+- Changing an identity later is costly
+
+
+### Application-Generated Identity
+
+The application generates the identity before the Entity is persisted.
+
+Common approaches:
+- UUID
+- GUID
+- ULID
+- Other application-generated unique identifiers
+
+**Characteristics**:
+- Identity generation is controlled by the application.
+- The Entity has an identity immediately after construction.
+- Works well with distributed systems.
+- Does not require a database connection.
+
+**Advantages**:
+1. Entities can be created independently of persistence.
+2. IDs can be generated in different application instances.
+3. Easier to reference new Entities before saving them.
+4. Useful for asynchronous processing and messaging.
+
+**Potential disadvantages**:
+- May be less readable than sequential numbers.
+- May consume more storage than smaller numeric identifiers.
+- Random UUIDs can have database index performance implications, depending on the database and index implementation.
+
+**When to use**: when you want your domain model to remain independent of the database.
+
+
+### Persistence-Generated Identity
+
+The persistence mechanism, typically the database, generates the identity when the Entity is saved.
+
+**Characteristics**:
+- Identity generation belongs to the persistence infrastructure.
+- The Entity might not have an identity before persistence.
+- Commonly uses database sequences or auto-increment columns.
+- The application receives the generated identity through its persistence framework.
+
+**Advantages**:
+1. Simple to implement.
+2. Database guarantees uniqueness within the relevant primary-key scope.
+3. Convenient for traditional CRUD applications.
+4. Does not require application-level ID generation.
+
+**Disadvantages**:
+1. The Entity may not have an identity before persistence.
+2. Domain logic can become dependent on persistence behavior.
+3. Creating references to unsaved Entities becomes more complicated.
+4. Can complicate distributed workflows and asynchronous processing.
+
+**When to use**: personally, i think this should be avoided because it has many problems with the type checker and can complicate domain logic.
+
+
+## Surrogate Identity
+
+A surrogate identity is a technical identifier used by the persistence layer to uniquely identify an Entity.
+
+It exists because business attributes are not always suitable as permanent identities. It does not necessarily have any business meaning.
+
+For example:
+- Email addresses can change.
+- Usernames can change.
+- Customer names are not unique.
+- Business identifiers may have different formats across systems.
+
+**Solution:** Use two identities.
+
+- **Domain identity:** defines meaning and equality. Callers use this.
+- **Surrogate identity:** a numeric database key used only for persistence.
+
+```java
+public abstract class IdentifiedDomainObject {
+  private long id = -1; // -1 means not yet persisted
+
+  protected long id() { return this.id; }
+  protected void setId(long anId) { this.id = anId; }
+}
+```
+
+**Rules:**
+
+- Keep the surrogate hidden. Protected accessors in a supertype keep it out of the public API. In Java, `protected` also exposes it to the same package.
+- Never use the surrogate in `equals()` or `hashCode()`. Unsaved Entities all share `-1`, and a surrogate that changes would break equality.
+- Enforce the domain identity with a unique constraint, and use the surrogate as the primary key:
+
+```sql
+CREATE TABLE app_user (
+  id        BIGINT AUTO_INCREMENT PRIMARY KEY,  -- surrogate identity
+  tenant_id VARCHAR(50) NOT NULL,               -- part of domain identity
+  username  VARCHAR(50) NOT NULL,               -- part of domain identity
+  UNIQUE (tenant_id, username)                  -- enforces domain identity
+);
+```
+
+
+## Validation
+
+Validation happens at three levels:
+
+| Level | What it checks | Where it lives | How it reports |
+| --- | --- | --- | --- |
+| Attribute | One value is acceptable | Setters, as guards | Throws `IllegalArgumentException` |
+| Whole object | The combination of attributes is acceptable | A separate Validator class in the Entity's module | Collects every problem through a notification handler |
+| Composition | Several Entities or Aggregates are acceptable together | A Domain Service that uses Repositories | Deferred, run once the state is stable |
