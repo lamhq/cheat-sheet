@@ -2,13 +2,19 @@
 
 ## Introduction
 
-Domain-Driven Design (DDD) is an approach to designing software around the **business domain** rather than organizing everything around technical concerns (frameworks, libraries, or infrastructure).
+Domain-Driven Design (DDD) is an approach to software development in which the **business domain** and **domain model** are at the center of the design process..
 
 It combines:
-- **Strategic design**: understanding the domain, how to split the business into bounded areas, and how those areas relate.
+- **Strategic design**: organize and divide the overall system into bounded areas, understanding how those areas relate.
 - **Tactical design**: expressing the domain model through entities, value objects, aggregates, domain events, and other building blocks.
 
 DDD helps teams build a model that explicitly reflects the business goals.
+
+DDD encourages us to start with:
+- What business problem are we trying to solve?
+- What are the important business rules?
+- How do domain experts understand the business?
+- How can our software accurately represent the business domain?
 
 DDD is not heavy ceremony. It should fit into agile practices you already use.
 
@@ -55,3 +61,14 @@ Score your project with the table below. Award the points for each row that desc
 - **Time:** Building a Ubiquitous Language takes effort, and DDD does not work as a shortcut.
 - **Domain expert access:** Without at least one real expert committed to the team, you won't uncover deep knowledge. Find experts by role and expertise, not job title. Make involvement easy, for example by scheduling around their workload.
 - **Developer mindset:** Developers must shift from technical thinking toward domain thinking, and design behaviors, not just attributes.
+
+
+## Mistakes
+
+When applying DDD, avoid these common mistakes:
+
+1. **Thinking DDD means using design patterns**: DDD is not simply about using Entities, Repositories, or Aggregates.
+2. **Ignoring domain experts**: Developers cannot build a good domain model without understanding the business.
+3. **Creating an anemic domain model**: Domain objects contain only data, while all business logic is placed in services.
+4. **Designing around the database**: The database schema should not dictate the domain model.
+5. **Treating DDD as a silver bullet**: DDD is not suitable for every type of software or every level of business complexity.

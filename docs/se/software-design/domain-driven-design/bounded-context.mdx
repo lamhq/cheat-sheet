@@ -15,10 +15,6 @@ Each Bounded Context has its own:
 Identical objects in two contexts usually means the boundary is wrong, unless the contexts deliberately share a Shared Kernel.
 :::
 
-:::tip
-One bounded context = one independently deployable microservice.
-:::
-
 
 ## Example
 
@@ -77,3 +73,28 @@ Don't let **architecture influence** Bounded Contexts as technical boundaries, i
 Don't devine a Context to **hand out work easily**. Use **Modules** inside one context to organize code and divide work.
 
 There should be **one team per context**. Two teams in one context produce two competing languages. The exception is a deliberate Shared Kernel between two teams.
+
+
+## Subdomains
+
+Key difference:
+- **Subdomain** = How you divide the business. Focus on business capabilities.
+- **Bounded Context** = How you define boundaries for software models. Focus on Domain model boundaries.
+
+For example, in an e-commerce application:
+- Domain = E-commerce
+- Subdomains:
+  - Order Management (Core)
+  - Inventory Management (Supporting)
+  - User Authentication (Generic)
+- Bounded Contexts:
+  - Order Management Context: Order, OrderItem, OrderStatus
+  - Inventory Management Context: InventoryItem, StockLevel, StockReservation, InventoryRepository
+  - Identity Context: User, Credentials, AuthenticationService
+
+One Subdomain can have multiple Bounded Contexts, because these capabilities may require different models, business rules, and Ubiquitous Languages. A Bounded Context can support multiple closely related business capabilities.
+
+For example, consider Inventory Management with three bounded contexts:
+- Warehouse Context: Warehouse locations, storage, stock movements
+- Reservation Context: Stock reservations and release
+- Forecasting Context: Stock demand and replenishment forecasts

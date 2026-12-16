@@ -1,10 +1,10 @@
 # Value Object
 
+## Introduction
+
 A Value Object is an object defined by its attributes rather than a unique identity.
 
-Value Objects should generally be immutable.
-
-Example:
+For example, two Money objects with the same amount and currency are considered equal by value:
 
 ```ts
 class Money {
@@ -13,9 +13,48 @@ class Money {
 }
 ```
 
-Two Money objects with the same amount and currency are considered equal by value.
+Value Objects can contain Behavior, not just simple data containers.
 
-### Entity vs. Value Object
+Value Objects can be composed of other Value Objects.
+
+## Characteristics
+
+### No identity
+
+- Value Objects do not have their own identity.
+- Two Value Objects with identical attributes are considered equal.
+- You do not need to track their lifecycle individually.
+
+### Immutability
+
+Value Objects should be immutable.
+
+Once created, their attributes should not change.
+
+Instead of modifying an existing object, create a new one.
+
+```java
+Money price = new Money(100, "USD");
+
+Money increasedPrice = price.add(
+    new Money(50, "USD")
+);
+```
+
+### Replaceability
+
+Because Value Objects have no identity, they can be freely replaced.
+
+For example, an Order can replace its shipping address with a new Address object. There is no need to preserve the identity of the previous Address.
+
+### Side-effect-free behavior
+
+Operations on Value Objects should avoid modifying external state.
+
+Their behavior should depend on their input values and produce predictable results.
+
+
+## Entity vs. Value Object
 
 | Entity         | Value Object            |
 | -------------- | ----------------------- |
@@ -23,3 +62,280 @@ Two Money objects with the same amount and currency are considered equal by valu
 | Has lifecycle  | Usually immutable       |
 | Equality by ID | Equality by attributes  |
 | Example: Order | Example: Money          |
+
+
+## Persisting Value Objects
+
+### Reject Data Model Leakage
+
+Do not let your database schema influence or leak into your domain model.
+
+Group related attributes into Value Objects instead of mirroring flat table columns. The `Order` should work with an `Address` object, not a collection of unrelated primitive fields.
+
+Example:
+
+Avoid a domain model that mirrors the table columns:
+
+**Order (Entity)**
+
+- orderId
+- customerName
+- shippingStreet
+- shippingCity
+- shippingPostalCode
+
+Prefer a domain model that uses a Value Object:
+
+**Order (Entity)**
+
+- orderId
+- shippingAddress
+
+**Address (Value Object)**
+
+- street
+- city
+- postalCode
+
+
+### Single Values in the Parent Row
+
+Store the attributes of a Value Object directly in the database row of its parent Entity.
+
+This is suitable when a Value Object contains a small number of attributes.
+
+**Advantages:**
+
+- Simple persistence.
+- No additional table or join.
+- Easy to reconstruct the Value Object.
+- Preserves the domain model's encapsulation.
+
+**When to use:** Value Objects with relatively few attributes and a single parent.
+
+Example:
+
+Domain model:
+
+```java
+class Order {
+    private OrderId id;
+    private Money total;
+}
+
+class Money {
+    private BigDecimal amount;
+    private Currency currency;
+}
+```
+
+Database table:
+
+**ORDERS**
+
+| id   | total_amount | total_currency |
+| ---- | ------------ | -------------- |
+| 1001 | 250.00       | USD            |
+| 1002 | 500.00       | VND            |
+
+
+### Collections Serialized into One Column
+
+Store a collection of Value Objects in one database column by serializing the collection.
+
+**Advantages:**
+
+- No additional table.
+- Simple aggregate persistence.
+- Preserves the collection as part of the parent Entity.
+
+**Disadvantages:**
+
+- Difficult to query individual collection elements.
+- Updating one element may require rewriting the entire serialized value.
+- Database-specific JSON support may be needed.
+
+**When to use:** Collections are relatively small, are usually loaded together with the parent, and do not need independent querying.
+
+Example:
+
+An Order has multiple delivery instructions.
+
+Domain model:
+
+```java
+class Order {
+    private OrderId id;
+    private List<DeliveryInstruction> instructions;
+}
+```
+
+Each instruction is a Value Object:
+
+```java
+class DeliveryInstruction {
+    private String instruction;
+    private String language;
+}
+```
+
+*ORDERS*:
+
+| id   | instructions                                                                                          |
+| ---- | ----------------------------------------------------------------------------------------------------- |
+| 1001 | `[{"instruction":"Leave at door","language":"en"},{"instruction":"Call on arrival","language":"en"}]` |
+
+
+### Collections Backed by a Join Table
+
+Store each Value Object in a separate database row, using a join table to associate it with the parent Entity.
+
+**Advantages:**
+
+- Supports larger collections.
+- Individual elements can be queried.
+- Easier to update individual rows.
+- Avoids storing large serialized documents.
+
+**Disadvantages:**
+
+- Requires joins when loading the collection.
+- More complex persistence mapping.
+- Can introduce additional database operations.
+
+**When to use:** Collections are large, frequently queried, or need individual persistence updates.
+
+Example:
+
+An Order contains multiple OrderItems.
+
+Domain model:
+
+```java
+class Order {
+    private OrderId id;
+    private List<OrderItem> items;
+}
+
+class OrderItem {
+    private ProductId productId;
+    private Quantity quantity;
+    private Money price;
+}
+```
+
+Database design:
+
+**ORDERS**
+
+| id   |
+| ---- |
+| 1001 |
+| 1002 |
+
+**ORDER_ITEMS**
+
+| order_id | product_id | quantity | price |
+| -------- | ---------- | -------- | ----- |
+| 1001     | P01        | 2        | 100   |
+| 1001     | P02        | 1        | 50    |
+| 1002     | P03        | 3        | 200   |
+
+Notice that `ORDER_ITEMS` is not necessarily a separate domain Entity.
+
+It is simply a persistence representation of the collection of Value Objects belonging to an Order.
+
+
+### Values as Database Entities
+
+Sometimes a concept that looks like a Value Object in the domain can be stored using its own database table and primary key.
+
+However, having a database identity does not automatically make it a domain Entity. It may still be treated as a Value Object in the domain model.
+
+**Advantages:**
+
+- Supports database-level identity.
+- Easier to manage large collections.
+- Allows individual database operations.
+- Useful when the persistence technology requires an identity for stored records.
+
+Example:
+
+Consider a `ProductImage` Value Object.
+
+Domain model:
+
+```java
+class Product {
+    private ProductId id;
+    private List<ProductImage> images;
+}
+
+class ProductImage {
+    private String url;
+    private String description;
+}
+```
+
+Persistence model:
+
+**PRODUCT_IMAGES**
+
+| id | product_id | url        | description |
+| -- | ---------- | ---------- | ----------- |
+| 1  | P01        | image1.jpg | Front view  |
+| 2  | P01        | image2.jpg | Side view   |
+
+The database assigns each image a primary key to manage storage.
+
+However, the domain model can still treat `ProductImage` as a Value Object.
+
+Its equality is based on its attributes, not the database-generated ID.
+
+
+### Enum-as-State Values
+
+Use enumerations to represent a fixed set of possible states or values in the domain.
+
+You can persist the enum as a string or numeric value.
+
+**Recommended:** Persist the enum name or an explicit stable code rather than its ordinal position.
+
+**When to use:**
+
+- Fixed business states.
+- Small, well-defined sets of possible values.
+- Concepts whose possible values are controlled by the application.
+
+Example:
+
+An Order has a status:
+
+```java
+enum OrderStatus {
+    PENDING,
+    CONFIRMED,
+    SHIPPED,
+    DELIVERED,
+    CANCELLED
+}
+```
+
+Domain model:
+
+```java
+class Order {
+    private OrderId id;
+    private OrderStatus status;
+}
+```
+
+Database:
+
+**ORDERS**
+
+| id   | status    |
+| ---- | --------- |
+| 1001 | PENDING   |
+| 1002 | SHIPPED   |
+| 1003 | DELIVERED |
