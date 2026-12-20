@@ -3,10 +3,11 @@
   "domain",
   "bounded-context",
   "context-maps",
-  "entity",
-  "value-object",
+  "entities",
+  "value-objects",
+  "domain-services",
+  "domain-events",
+  "modules",
   "aggregate",
-  "repository",
-  "service",
-  "domain-event"
+  "repository"
 ]
