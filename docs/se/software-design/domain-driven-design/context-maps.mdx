@@ -1,0 +1,234 @@
+# Context Maps
+
+## Introduction
+
+A Context Map is a diagram that describes how multiple Bounded Contexts relate to and interact with each other within a system.
+
+## Key terms
+
+- **Upstream:** The context that provides functionality or data.
+- **Downstream:** The context that consumes or depends on that functionality or data.
+
+## Why Context Maps are needed?
+
+Without Context Maps, teams can encounter several problems:
+
+- Different teams use the same terminology but mean different things.
+- One team's model unintentionally influences another team's model.
+- Integration becomes complicated because models are incompatible.
+- Changes in one Bounded Context unexpectedly affect another.
+- Teams have unclear responsibilities and dependencies.
+
+Context Maps help teams understand the overall system architecture and manage integration between Bounded Contexts.
+
+## Integration Patterns
+
+### Partnership
+
+When two teams work closely together and coordinate their development efforts.
+
+**Actions**:
+
+- Set up a process for coordinated planning of development and joint management of the integration.
+- Have both teams cooperate on evolving their interfaces so that each system's development needs are met.
+- Schedule interdependent features for the same release.
+
+**Example:** An Order Management team and a Shipping team coordinate changes to their models and integration contracts.
+
+### Shared Kernel
+
+When two Bounded Contexts share a small portion of their domain model or code.
+
+**Actions**:
+
+- Mark the shared subset with an explicit boundary, keep it small.
+- Do not change the shared part without coordination.
+- Run a continuous integration process that keeps the kernel tight and aligns the Ubiquitous Language of both teams.
+
+**Example:** Two contexts share common Customer Identity concepts.
+
+### Customer-Supplier
+
+When one team (upstream) provides services or functionality to another team (downstream).
+
+**Actions**:
+
+- The downstream team's requirements should influence the upstream team's priorities.
+- Make sure both teams understand the commitment and the schedule.
+
+**Example:** The Product Catalog team supplies product information to the Ordering team.
+
+### Conformist
+
+When the downstream team accepts the upstream team's model without trying to change it.
+
+**Actions**:
+
+- Adopt the upstream model as it is, without translating it.
+- Expect that promises of support from the upstream team may not be fulfilled, and plan around that.
+- Accept that translation complexity is eliminated, but that control over your own model is lost.
+
+**Example:** Your application integrates with an external payment provider and adopts its API and data structures.
+
+### Anticorruption Layer (ACL)
+
+When control or communication is not strong enough for a Shared Kernel, Partnership, or Customer-Supplier relationship, or when the upstream model is poorly designed.
+
+**Actions**:
+
+- The downstream context builds a translation layer to protect its own domain model from an external model.
+- Have the layer communicate with the upstream system through its existing interface, so that the upstream system needs little or no modification.
+- Translate between the two models inside the layer, in one or both directions as needed.
+
+**Example:**
+
+Your Ordering Context uses:
+
+`Order`
+
+An external legacy system uses:
+
+`PurchaseTransaction`
+
+An Anticorruption Layer translates between these models so your Ordering Context does not need to adopt the legacy system's terminology.
+
+### Open Host Service (OHS)
+
+When one subsystem must integrate with many consumers.
+
+**Actions**:
+
+- Provides a standardized integration protocol.
+- Open the protocol so that every consumer that needs to integrate can use.
+- Extend the protocol to handle new integration requirements, but when a single team has idiosyncratic needs, use a one-off translator for that case so the shared protocol stays simple and coherent.
+
+**Example:** A Product Catalog exposes REST APIs for multiple applications.
+
+### Published Language (PL)
+
+When two Bounded Contexts need a common language to exchange domain information.
+
+**Actions**:
+
+- Define a well-documented shared language that can express the necessary domain information.
+- Translate into and out of that language on each side of the integration.
+- Pair it with an Open Host Service when possible, because the two patterns are often used together.
+
+**Example:** Two contexts exchange product information using a standardized JSON schema.
+
+### Separate Ways
+
+When two Bounded Contexts have no integration relationship.
+
+**Actions**:
+
+- Cut them loose from each other, with no integration between them.
+- Recognize that integration is always expensive and that its benefit may be small.
+- Let developers build simple, specialized solutions within the now-independent scope.
+
+**Example:** A Reporting Context and an unrelated Employee Benefits Context operate independently.
+
+### Big Ball of Mud
+
+When a system mixes models and has inconsistent boundaries.
+
+**Actions**:
+
+- Draw a boundary around the entire system and label it Big Ball of Mud.
+- Do not apply sophisticated modeling inside this Context.
+- Watch for the system sprawling into neighboring Contexts, and prevent it from doing so.
+
+:::tip
+When drawing context maps, identify the pattern by the actual relationship, not the one you hope for.
+:::
+
+
+## Drawing a Context Map
+
+Use a consistent visual convention:
+
+| Diagram element    | Meaning                              |
+| ------------------ | ------------------------------------ |
+| Rectangle          | Bounded Context                      |
+| Solid arrow        | Dependency direction                 |
+| Relationship label | Context Map pattern                  |
+| Team label         | Responsible team                     |
+| Dashed boundary    | Optional grouping or system boundary |
+
+**Important:** These are recommended conventions, not mandatory DDD notation.
+
+When drawing a context map, follow these steps:
+
+### 1. Identify all Bounded Contexts
+
+List all Bounded Contexts in your system.
+
+Draw each Bounded Context as a separate rectangle.
+
+### 2. Identify relationships between contexts
+
+Determine which Bounded Contexts communicate or depend on one another.
+
+Draw connecting lines between related contexts.
+
+### 3. Label each relationship with an integration pattern
+
+Write the applicable Context Map relationship pattern next to the connecting line.
+
+You can also combine patterns when appropriate, such as Open Host Service and Published Language.
+
+### 4. Indicate upstream and downstream
+
+Set the arrows to point from the upstream context to the downstream context.
+
+## Example
+
+The following diagram illustrates an e-commerce system context map, showing the relationships and integration patterns between different Bounded Contexts.
+
+```mermaid
+flowchart TB
+    subgraph ECOM["E-commerce System"]
+        direction TB
+
+        ORDER["Order Management<br/>Context"]
+        CATALOG["Product Catalog<br/>Context"]
+        INVENTORY["Inventory<br/>Context"]
+        PAYMENT["Payment<br/>Context"]
+        SHIPPING["Shipping<br/>Context"]
+        CUSTOMER["Customer<br/>Context"]
+        NOTIFICATION["Notification<br/>Context"]
+    end
+
+    CATALOG -->|"OHS + PL"| ORDER
+    CUSTOMER -->|"Customer-Supplier"| ORDER
+    ORDER -->|"Customer-Supplier"| INVENTORY
+    ORDER -->|"Customer-Supplier"| PAYMENT
+    ORDER -->|"Customer-Supplier"| SHIPPING
+    ORDER -->|"OHS + PL"| NOTIFICATION
+    PAYMENT -->|"OHS + PL"| NOTIFICATION
+    SHIPPING -->|"OHS + PL"| NOTIFICATION
+
+    classDef context fill:#e0f2fe,stroke:#0284c7,color:#0f172a,stroke-width:1.5px
+    class ORDER,CATALOG,INVENTORY,PAYMENT,SHIPPING,CUSTOMER,NOTIFICATION context
+```
+
+### Explanation
+
+1. **Each rectangle** represents an independent Bounded Context with its own domain model and Ubiquitous Language.
+2. **Each arrow** indicates the upstream-to-downstream dependency direction.
+3. **OHS (Open Host Service)** means the upstream context provides a well-defined integration interface.
+4. **PL (Published Language)** means contexts communicate using an agreed data format or contract.
+5. **Customer-Supplier** means the upstream team supplies capabilities to the downstream team and considers its requirements.
+
+### Relationships
+
+| Upstream         | Downstream       | Pattern           |
+| ---------------- | ---------------- | ----------------- |
+| Product Catalog  | Order Management | OHS + PL          |
+| Customer         | Order Management | Customer-Supplier |
+| Order Management | Inventory        | Customer-Supplier |
+| Order Management | Payment          | Customer-Supplier |
+| Order Management | Shipping         | Customer-Supplier |
+| Order Management | Notification     | OHS + PL          |
+| Payment          | Notification     | OHS + PL          |
+| Shipping         | Notification     | OHS + PL          |

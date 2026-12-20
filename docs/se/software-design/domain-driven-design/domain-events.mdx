@@ -1,0 +1,175 @@
+# Domain Events
+
+## Introduction
+
+A Domain Event represents something meaningful that happened in the business domain.
+
+Domain events describe something that has already happened, they should generally be named in the past tense.
+
+Domain Events are immutable.
+
+For example:
+
+```ts
+export interface OrderPlaced {
+  orderId: string;
+  customerId: string;
+  totalAmount: number;
+}
+```
+
+When an order is placed, your domain can raise an event:
+
+```ts
+export class Order {
+  private events: DomainEvent[] = [];
+
+  place(): void {
+    // Validate business rules
+
+    this.status = OrderStatus.PLACED;
+
+    this.events.push({
+      orderId: this.id.value,
+      customerId: this.customerId.value,
+      totalAmount: this.totalAmount(),
+    } satisfies OrderPlaced);
+  }
+}
+```
+
+## Why Use Domain Events?
+
+### Reduce coupling
+
+With Domain Events, one component doesn't need to directly call several other components. This creates looser coupling and makes the system easier to extend.
+
+For example, when an order is placed:
+
+- Order Service updates the order.
+- Payment Service processes payment.
+- Inventory Service reserves products.
+- Shipping Service prepares delivery.
+
+### Represent business facts
+
+Domain Events capture meaningful business occurrences.
+
+They help developers understand what happened in the business, rather than focusing only on technical operations.
+
+### Support asynchronous communication
+
+Events allow components to communicate asynchronously.
+
+The publisher does not necessarily need to wait for all subscribers to finish processing the event.
+
+This is particularly useful in distributed systems and microservices.
+
+## Domain Event vs. Integration Event
+
+| Domain Event                                                | Integration Event                                               |
+| ----------------------------------------------------------- | --------------------------------------------------------------- |
+| Represents an important occurrence inside a bounded context | Communicates an occurrence to other bounded contexts or systems |
+| Belongs to the domain model                                 | Belongs to the integration/messaging contract                   |
+| Can contain domain-specific objects                         | Should contain a stable, serializable data contract             |
+| Usually handled within the same bounded context             | Published through messaging infrastructure                      |
+
+For example:
+
+```ts
+class OrderPlaced {
+  constructor(
+    public readonly orderId: OrderId,
+    public readonly customerId: CustomerId,
+    public readonly totalAmount: Money
+  ) {}
+}
+```
+
+```ts
+interface OrderPlacedIntegrationEvent {
+  eventId: string;
+  eventType: "OrderPlaced";
+  occurredOn: string;
+
+  orderId: string;
+  customerId: string;
+  totalAmount: number;
+  currency: string;
+}
+```
+
+You don't necessarily need two separate event classes for every event. But separating them is useful when your internal domain model and external messaging contract have different requirements.
+
+
+## Publishing Domain Events
+
+Aggregates raise domain events; the Application Service publishes them. This separates business logic from event infrastructure.
+
+### Aggregate raises an event
+
+The Aggregate records the event when a business operation succeeds.
+
+```ts
+class Order {
+  private events: DomainEvent[] = [];
+
+  place() {
+    // Business rules and validation
+
+    this.events.push(
+      new OrderPlaced(this.id)
+    );
+  }
+
+  pullEvents(): DomainEvent[] {
+    const events = this.events;
+    this.events = [];
+    return events;
+  }
+}
+```
+
+### Application Service publishes events
+
+```ts
+class PlaceOrderService {
+  constructor(
+    private orderRepository: OrderRepository,
+    private eventBus: EventBus
+  ) {}
+
+  async execute(orderId: string) {
+    const order = await this.orderRepository.findById(orderId);
+
+    order.place();
+
+    await this.orderRepository.save(order);
+
+    const events = order.pullEvents();
+
+    for (const event of events) {
+      await this.eventBus.publish(event);
+    }
+  }
+}
+```
+
+### Subscribe to events
+
+```ts
+class SendOrderConfirmation {
+  async handle(event: OrderPlaced) {
+    console.log(`Order ${event.orderId} placed`);
+    // Send confirmation email
+  }
+}
+
+// Register handler
+eventBus.subscribe(
+  OrderPlaced,
+  new SendOrderConfirmation()
+);
+```
+
+**Important:** For production systems, consider the Transactional Outbox pattern to ensure database changes and event publication aren't lost due to failures between saving and publishing.

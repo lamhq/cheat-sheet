@@ -1,0 +1,126 @@
+# Repository
+
+## Introduction
+
+A Repository provides a collection-like interface for accessing and persisting domain objects, particularly Aggregates.
+
+Its purpose is to separate the domain model from persistence infrastructure.
+
+The domain layer works with repositories without needing to know whether data is stored in a relational database, NoSQL database, or another persistence mechanism.
+
+For example:
+
+```ts
+export interface OrderRepository {
+  findById(id: OrderId): Promise<Order | undefined>;
+
+  save(order: Order): Promise<void>;
+}
+```
+
+An implementation might look like:
+
+```ts
+@Injectable()
+export class TypeOrmOrderRepository implements OrderRepository {
+  constructor(private readonly repository: OrderEntityRepository) {}
+
+  async findById(id: OrderId): Promise<Order | undefined> {
+    const entity = await this.repository.findOneBy({ id: id.value });
+    return entity ? OrderMapper.toDomain(entity) : undefined;
+  }
+
+  async save(order: Order): Promise<void> {
+    await this.repository.save(OrderMapper.toEntity(order));
+  }
+}
+```
+
+:::note
+Don't confuse a DDD Repository with a generic DAO that exposes every possible database operation.
+:::
+
+
+## Characteristics
+
+### Repository Is for Aggregate Roots
+
+Repositories should generally be designed around Aggregate Roots, not individual entities or Value Objects.
+
+For example, consider an Order Aggregate:
+
+```
+Order (Aggregate Root)
+ ├── OrderLine
+ ├── ShippingAddress
+ └── PaymentDetails
+```
+
+You create an `OrderRepository`, not separate repositories for `OrderLine` or `ShippingAddress`.
+
+Why?
+
+- Aggregates are consistency boundaries.
+- External objects should access an Aggregate through its Root.
+- Repository operations should preserve Aggregate boundaries.
+
+
+### Repository Interface Belongs to the Domain
+
+The Repository interface should be defined in the domain model, while its implementation belongs to the infrastructure layer.
+
+This follows the Dependency Inversion Principle:
+
+- Domain defines what it needs.
+- Infrastructure provides how it works.
+- Domain does not depend on database technologies.
+
+
+### Use Specific Repository Interfaces
+
+Avoid creating one generic repository interface that exposes every possible database operation.
+
+Instead, define repositories around specific Aggregate Roots.
+
+For example:
+
+```java
+interface CustomerRepository {
+    Customer findById(CustomerId id);
+    void add(Customer customer);
+}
+
+interface ProductRepository {
+    Product findById(ProductId id);
+    void add(Product product);
+}
+```
+
+This keeps repository interfaces aligned with the domain model.
+
+
+### Repository Should Hide Persistence Details
+
+The domain layer should not know about:
+
+- SQL queries.
+- Database connections.
+- ORM frameworks.
+- Database transactions.
+- Persistence mapping details.
+
+These concerns belong to infrastructure.
+
+The Repository acts as an abstraction between the domain model and persistence technology.
+
+
+## Common Mistakes
+
+Avoid these repository design mistakes:
+
+1. **Creating repositories for every Entity**. Repositories should generally represent Aggregate Roots.
+2. **Making repositories too generic**. A generic CRUD interface can expose operations that do not make sense for the domain.
+3. **Putting business logic inside repositories**. Business rules belong in Entities, Value Objects, Domain Services, or other domain objects.
+4. **Exposing persistence technology**. Domain interfaces should not depend on ORM-specific classes or database implementation details.
+5. **Using repositories for complex reporting**. Consider dedicated query services for read-heavy or reporting requirements.
+6. **Ignoring Aggregate boundaries**. Do not retrieve or modify internal Aggregate objects independently of their Root.

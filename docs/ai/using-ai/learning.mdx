@@ -4,14 +4,21 @@ import toolDocumentation from './_tool-documentation.txt?raw';
 
 # Learning
 
+## Shorten technical document
+
+Condense a technical document, guide, or book chapter into a self-contained guide.
+
+<Prompt
+  description="Paste this prompt with the file path of the document, guide, or book chapter."
+  prompt="Give me an independent guide from `file-path.md`, keeping the heading level structure."
+/>
+
+
 ## Summarize web page
 
 Note the key points of each section of a web page.
 
-Recommended AI model: Claude Haiku.
-
 <Prompt
-  title="Summarize a Web Page"
   description="Paste this prompt with an URL of the web page."
   prompt="Give me the gist of each section in this documentation:"
 />
@@ -19,12 +26,9 @@ Recommended AI model: Claude Haiku.
 
 ## Take notes from lecture
 
-Take notes from a video lecture's transcript (Udemy).
-
-Recommended AI model: Claude Haiku.
+Take notes from a lecture's transcript.
 
 <Prompt
-  title="Take Notes from Lecture"
   description="Paste this prompt with the transcript of the video lecture."
   prompt="Give me the gist of the lecture based on below transcript:"
 />

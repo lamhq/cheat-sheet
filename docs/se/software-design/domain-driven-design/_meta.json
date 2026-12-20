@@ -1,0 +1,13 @@
+[
+  "ubiquitous-language",
+  "domain",
+  "bounded-context",
+  "context-maps",
+  "entities",
+  "value-objects",
+  "domain-services",
+  "domain-events",
+  "modules",
+  "aggregate",
+  "repository"
+]

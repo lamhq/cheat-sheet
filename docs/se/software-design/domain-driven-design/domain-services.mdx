@@ -1,0 +1,76 @@
+# Domain Services
+
+## Introduction
+
+A Domain Service is a **stateless operation** that expresses domain logic which doesn't naturally belong to an Entity or Value Object.
+
+- The name "service" is only a label. It doesn't imply a remote, coarse-grained, Service-Oriented Architecture-style component.
+- It is **not** an Application Service.
+- It has a clearly defined responsibility, not unrelated business operations.
+
+
+## Example
+
+Money Transfer Domain Service:
+
+```ts
+class MoneyTransferService {
+  transfer(
+    source: Account,
+    destination: Account,
+    amount: number
+  ): void {
+    source.withdraw(amount);
+    destination.deposit(amount);
+  }
+}
+```
+
+```ts
+class Account {
+  constructor(
+    public readonly id: string,
+    private balance: number
+  ) {}
+
+  withdraw(amount: number): void {
+    if (amount <= 0) throw new Error("Invalid amount");
+    if (this.balance < amount) throw new Error("Insufficient funds");
+
+    this.balance -= amount;
+  }
+
+  deposit(amount: number): void {
+    if (amount <= 0) throw new Error("Invalid amount");
+
+    this.balance += amount;
+  }
+}
+```
+
+
+## When you need one
+
+Reach for a Domain Service when an operation:
+
+- Performs a significant business process.
+- Transforms a domain object from one form into another.
+- Calculates a value that needs input from several objects or Aggregates.
+
+A useful warning sign is a static helper on an Aggregate root that needs data the root doesn't own. Moving it to a Service is usually better than passing in extra objects.
+
+**Don't overuse them.** If most behavior moves into Services, the model becomes an Anemic Domain Model, with state in Entities and behavior elsewhere. Keep Services for operations that truly don't fit anywhere else.
+
+
+## Application Service as client
+
+An Application Service coordinates a use case. It typically:
+
+1. Convert inputs (strings to IDs, for example).
+2. Start a transaction and check authorization.
+3. Call one or more Domain Services and Repositories.
+4. Invokes domain behavior.
+5. Map the result to an output form.
+6. Commit.
+
+If you find an `if` statement encoding a business rule in the Application Service, move that rule into the domain.

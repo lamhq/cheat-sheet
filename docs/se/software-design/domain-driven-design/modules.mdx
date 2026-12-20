@@ -1,0 +1,39 @@
+# Modules
+
+## Introduction
+
+A Module is a logical grouping of related domain concepts. Such as:
+
+- Entities
+- Value Objects
+- Domain Services
+- Aggregates
+- Repositories
+- Domain Events
+
+
+## Characteristics
+
+Module names should come from the domain's Ubiquitous Language.
+
+A Module should contain concepts that are strongly related to each other (high cohesion).
+
+For example, A Billing Module might contain:
+- Invoice
+- Payment
+- PaymentMethod
+- Refund
+
+Modules should minimize unnecessary dependencies on other Modules.
+
+
+## Bounded Contexts
+
+A Bounded Context can contain multiple Modules.
+
+| Module                                        | Bounded Context                                         |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Organizes domain concepts                     | Defines a model boundary                                |
+| Exists inside a model's structure             | Defines where a model is valid                          |
+| Helps manage complexity                       | Protects model consistency                              |
+| Usually implemented as packages or namespaces | Often implemented as an application or service boundary |
